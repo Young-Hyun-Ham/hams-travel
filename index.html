@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 가족 대한민국 228개 지역 2단계 여행 제비뽑기</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Jua (친근한 포인트 폰트) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti (축하 이펙트) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Tone.js (효과음 합성 - 외부 오디오 URL 없이 순수 웹 오디오로 효과음 생성) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+    }
+
+    /* 룰렛/슬롯 흔들림 및 팝 애니메이션 */
+    @keyframes cardPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(10px); }
+      70% { transform: scale(1.04) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes ticketShake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-2.5deg) scale(1.02); }
+      40% { transform: rotate(2.5deg) scale(1.02); }
+      60% { transform: rotate(-2deg) scale(1.01); }
+      80% { transform: rotate(2deg) scale(1.01); }
+    }
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-shake {
+      animation: ticketShake 0.35s ease-in-out infinite;
+    }
+
+    /* 종이 쪽지 절취선 느낌 카드 */
+    .paper-ticket {
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 16px 16px;
+      background-color: #ffffff;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-amber-50/70 via-slate-50 to-sky-50/70">
+
+  <!-- 상단 헤더 & 전체 진행률 대시보드 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 sm:py-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- 타이틀 -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-rose-200">
+            <i data-lucide="compass" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="font-display text-xl sm:text-2xl text-slate-800 tracking-tight leading-none">
+              우리 가족 전국 여행 제비뽑기
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">16개 시·도 × 228개 세부 지역 완주 프로젝트</p>
+          </div>
+        </div>
+
+        <!-- 우측 유틸 버튼 (사운드, 백업/복원) -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="soundToggleBtn" type="button" onclick="toggleSound()"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+            title="효과음 켜기/끄기">
+            <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4 text-emerald-600"></i>
+            <span class="hidden sm:inline" id="soundLabel">효과음 ON</span>
+          </button>
+
+          <button type="button" onclick="openDataModal()"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+            title="데이터 백업 및 초기화">
+            <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i>
+            <span>데이터 관리</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 전체 달성률 프로그레스 바 -->
+      <div class="mt-3 pt-3 border-t border-slate-100">
+        <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+          <div class="flex items-center gap-2 font-semibold text-slate-700">
+            <span class="inline-flex items-center gap-1 text-rose-600">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              전국 탐방 진행률
+            </span>
+            <span id="totalProgressText" class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-xs">
+              0 / 228 지역 (0.0%)
+            </span>
+          </div>
+          <span id="remainingText" class="text-xs text-slate-500 font-medium">남은 여행지: 228곳</span>
+        </div>
+        <div class="w-full h-3 bg-slate-200/80 rounded-full overflow-hidden p-0.5">
+          <div id="totalProgressBar"
+            class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 transition-all duration-500"
+            style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 탭 내비게이션 -->
+  <div class="max-w-5xl w-full mx-auto px-4 pt-4">
+    <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-200/70 rounded-2xl max-w-md mx-auto">
+      <button id="tabDrawBtn" type="button" onclick="switchTab('draw')"
+        class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition shadow-sm bg-white text-rose-600">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>2단계 제비뽑기</span>
+      </button>
+      <button id="tabDexBtn" type="button" onclick="switchTab('dex')"
+        class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:text-slate-900">
+        <i data-lucide="book-open-check" class="w-4 h-4"></i>
+        <span>전체 여행 도감</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-16">
+
+    <!-- ==================== TAB 1: 2단계 제비뽑기 ==================== -->
+    <section id="viewDraw" class="space-y-6">
+
+      <!-- 단계 표시 스텝퍼 -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between max-w-xl mx-auto mb-6">
+          <!-- Step 1 -->
+          <div class="flex items-center gap-2.5">
+            <div id="step1Badge" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-rose-600 text-white shadow-md shadow-rose-200 transition">
+              1
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-semibold">STEP 01</div>
+              <div id="step1Title" class="text-sm font-bold text-slate-800">시·도 쪽지함</div>
+            </div>
+          </div>
+
+          <div class="flex-1 h-0.5 bg-slate-200 mx-3 relative">
+            <div id="stepConnector" class="h-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="flex items-center gap-2.5">
+            <div id="step2Badge" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-slate-200 text-slate-500 transition">
+              2
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-semibold">STEP 02</div>
+              <div id="step2Title" class="text-sm font-bold text-slate-400">세부 지역 쪽지함</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 1단계 UI: 시·도 추첨 & 직접 선택 ===== -->
+        <div id="stage1Panel" class="space-y-6">
+          <div class="text-center space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold">
+              <i data-lucide="box" class="w-3.5 h-3.5"></i>
+              1단계 메인 쪽지함 (미방문 지역이 남은 시·도만 추첨)
+            </span>
+            <h2 class="font-display text-2xl sm:text-3xl text-slate-800">
+              이번 여행은 어느 시·도로 떠나볼까요?
+            </h2>
+          </div>
+
+          <!-- 1단계 룰렛/쪽지 디스플레이 박스 -->
+          <div class="max-w-lg mx-auto">
+            <div id="sidoTicketBox"
+              class="paper-ticket relative rounded-3xl border-2 border-dashed border-rose-300 p-8 sm:p-10 text-center shadow-inner transition-all">
+              <div class="text-xs font-bold tracking-widest text-rose-400 uppercase mb-2">1ST DRAW · REGION BOX</div>
+              <div id="sidoDisplay" class="font-display text-3xl sm:text-5xl text-slate-800 min-h-[3.2rem] flex items-center justify-center">
+                ❓ 두근두근 시·도 뽑기
+              </div>
+              <p id="sidoSubDisplay" class="text-xs sm:text-sm text-slate-500 mt-3">
+                아래 버튼을 눌러 16개 시·도 중 한 곳을 추첨하거나, 아래 카드에서 직접 골라보세요!
+              </p>
+            </div>
+
+            <!-- 1단계 액션 버튼 -->
+            <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button id="drawSidoBtn" type="button" onclick="startSidoDraw()"
+                class="w-full sm:w-auto flex-1 max-w-xs py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-bold text-base sm:text-lg shadow-lg shadow-rose-200 active:scale-95 transition flex items-center justify-center gap-2">
+                <i data-lucide="shuffle" class="w-5 h-5"></i>
+                <span>시·도 랜덤 뽑기!</span>
+              </button>
+
+              <button id="goStage2Btn" type="button" onclick="proceedToStage2()" disabled
+                class="w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-200 text-slate-400 font-bold text-base transition flex items-center justify-center gap-2 cursor-not-allowed">
+                <span>세부 지역 뽑으러 가기</span>
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 16개 시·도 현황 미니 보드 (직접 선택 가능) -->
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="grid" class="w-4 h-4 text-rose-500"></i>
+                16개 시·도 쪽지함 현황 (클릭하면 해당 시·도를 바로 선택합니다)
+              </h3>
+              <span class="text-[11px] text-slate-400">완주한 시·도는 자동 제외</span>
+            </div>
+            <div id="sidoMiniGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <!-- JS로 렌더링 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 2단계 UI: 세부 지역(시·군·구) 추첨 ===== -->
+        <div id="stage2Panel" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="backToStage1()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>시·도 다시 고르기</span>
+            </button>
+
+            <span id="stage2BadgeInfo" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">
+              남은 쪽지: 0개
+            </span>
+          </div>
+
+          <div class="text-center space-y-2">
+            <div id="selectedSidoPill" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-sm font-bold">
+              📍 선택된 지역: 경기도
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl text-slate-800">
+              최종 여행지 쪽지를 뽑아주세요!
+            </h2>
+          </div>
+
+          <!-- 2단계 슬롯 머신/쪽지 디스플레이 -->
+          <div class="max-w-lg mx-auto">
+            <div id="subTicketBox"
+              class="paper-ticket relative rounded-3xl border-2 border-dashed border-indigo-300 p-8 sm:p-10 text-center shadow-inner transition-all">
+              <div id="subTicketHeader" class="text-xs font-bold tracking-widest text-indigo-400 uppercase mb-2">
+                2ND DRAW · DESTINATION TICKET
+              </div>
+              <div id="subDisplay" class="font-display text-3xl sm:text-5xl text-slate-800 min-h-[3.5rem] flex items-center justify-center break-keep">
+                🎫 쪽지를 뽑아주세요
+              </div>
+              <p id="subSubDisplay" class="text-xs sm:text-sm text-slate-500 mt-3">
+                아직 방문하지 않은 세부 지역 중에서 랜덤으로 한 곳을 뽑습니다.
+              </p>
+
+              <!-- 당첨 후 빠른 방문 완료 체크 영역 -->
+              <div id="winnerActionArea" class="hidden mt-6 pt-5 border-t border-dashed border-slate-200 animate-pop">
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                  <button id="markWinnerVisitedBtn" type="button" onclick="toggleWinnerVisited()"
+                    class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>이 여행지 방문 완료 체크하기!</span>
+                  </button>
+                  <button type="button" onclick="openMemoModalForWinner()"
+                    class="w-full sm:w-auto px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    <span>날짜·메모 남기기</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2단계 추첨 버튼 -->
+            <div class="mt-5 flex justify-center">
+              <button id="drawSubBtn" type="button" onclick="startSubDraw()"
+                class="w-full max-w-xs py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-700 hover:to-sky-600 text-white font-bold text-base sm:text-lg shadow-lg shadow-indigo-200 active:scale-95 transition flex items-center justify-center gap-2">
+                <i data-lucide="ticket" class="w-5 h-5"></i>
+                <span>세부 지역 제비뽑기!</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 현재 시·도 쪽지함 내부 목록 미리보기 -->
+          <div class="pt-4 border-t border-slate-100">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+              <i data-lucide="list-checks" class="w-4 h-4 text-indigo-500"></i>
+              이 쪽지함 안에 들어있는 세부 지역 (회색 취소선은 이미 다녀온 곳)
+            </h3>
+            <div id="stage2SubList" class="flex flex-wrap gap-2">
+              <!-- JS로 렌더링 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 최근 추첨 기록 카드 -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-amber-500"></i>
+            최근 제비뽑기 히스토리
+          </h3>
+          <button type="button" onclick="clearHistory()" class="text-xs text-slate-400 hover:text-rose-500 transition">
+            기록 비우기
+          </button>
+        </div>
+        <div id="recentHistoryList" class="space-y-2">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 전체 여행 도감 (체크리스트) ==================== -->
+    <section id="viewDex" class="hidden space-y-5">
+      <!-- 검색 및 필터 바 -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="dexSearchInput" type="text" oninput="renderDex()"
+              placeholder="시·도 또는 시·군·구 이름, 메모 내용 검색 (예: 강릉, 해운대, 맛집...)"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100" />
+          </div>
+          <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+            <button type="button" onclick="setDexFilter('all')" id="filterAllBtn"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition">
+              전체 (228)
+            </button>
+            <button type="button" onclick="setDexFilter('unvisited')" id="filterUnvisitedBtn"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              미방문
+            </button>
+            <button type="button" onclick="setDexFilter('visited')" id="filterVisitedBtn"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              방문완료
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 시·도별 아코디언 도감 리스트 -->
+      <div id="dexContainer" class="space-y-3">
+        <!-- JS로 렌더링 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 모달 1: 방문 날짜 & 한 줄 메모 편집 ==================== -->
+  <div id="memoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span id="memoModalSido" class="text-xs font-bold text-rose-600">경기도</span>
+          <h3 id="memoModalTitle" class="text-xl font-extrabold text-slate-800">파주시</h3>
+        </div>
+        <button type="button" onclick="closeMemoModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+          <span class="text-sm font-bold text-slate-700">방문 완료 여부</span>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="memoVisitedCheck" type="checkbox" class="sr-only peer" />
+            <div class="relative w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">방문 날짜</label>
+          <input id="memoDateInput" type="date"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">우리 가족 한 줄 여행 메모</label>
+          <input id="memoTextInput" type="text" maxlength="80"
+            placeholder="예: 헤이리 예술마을 산책 & 장단콩 두부정식 최고!"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeMemoModal()"
+            class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            취소
+          </button>
+          <button type="button" onclick="saveMemoModal()"
+            class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition">
+            저장하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 데이터 백업 / 복원 / 초기화 ==================== -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-indigo-600"></i>
+          여행 기록 백업 및 관리
+        </h3>
+        <button type="button" onclick="closeDataModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed mb-4">
+        모든 방문 기록과 메모는 현재 브라우저에 자동 저장됩니다. 휴대폰을 바꾸거나 가족과 기록을 공유하려면 JSON 파일로 백업하세요.
+      </p>
+
+      <div class="space-y-2.5">
+        <button type="button" onclick="exportJsonData()"
+          class="w-full py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>JSON 파일로 내보내기 (백업)</span>
+        </button>
+
+        <label class="w-full py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>JSON 백업 파일 불러오기 (복원)</span>
+          <input type="file" accept=".json" onchange="importJsonData(event)" class="hidden" />
+        </label>
+
+        <div class="pt-3 mt-3 border-t border-slate-100">
+          <button id="resetConfirmBtn" type="button" onclick="handleResetData()"
+            class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span id="resetBtnText">전체 방문 기록 초기화</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 대한민국 16개 시·도 및 228개 세부 지역 마스터 데이터 (2026.07 개편 기준)
+    // =========================================================================
+    const KOREA_REGIONS = [
+      {
+        id: "seoul",
+        name: "서울특별시",
+        shortName: "서울",
+        items: [
+          "종로구", "중구", "용산구", "성동구", "광진구",
+          "동대문구", "중랑구", "성북구", "강북구", "도봉구",
+          "노원구", "은평구", "서대문구", "마포구", "양천구",
+          "강서구", "구로구", "금천구", "영등포구", "동작구",
+          "관악구", "서초구", "강남구", "송파구", "강동구"
+        ]
+      },
+      {
+        id: "busan",
+        name: "부산광역시",
+        shortName: "부산",
+        items: [
+          "중구", "서구", "동구", "영도구", "부산진구", "동래구",
+          "남구", "북구", "해운대구", "사하구", "금정구", "강서구",
+          "연제구", "수영구", "사상구", "기장군"
+        ]
+      },
+      {
+        id: "daegu",
+        name: "대구광역시",
+        shortName: "대구",
+        items: [
+          "중구", "동구", "서구", "남구", "북구",
+          "수성구", "달서구", "달성군", "군위군"
+        ]
+      },
+      {
+        id: "incheon",
+        name: "인천광역시",
+        shortName: "인천",
+        items: [
+          "제물포구", "영종구", "서해구", "검단구", "미추홀구",
+          "연수구", "남동구", "부평구", "계양구", "강화군", "옹진군"
+        ]
+      },
+      {
+        id: "daejeon",
+        name: "대전광역시",
+        shortName: "대전",
+        items: ["동구", "중구", "서구", "유성구", "대덕구"]
+      },
+      {
+        id: "ulsan",
+        name: "울산광역시",
+        shortName: "울산",
+        items: ["중구", "남구", "동구", "북구", "울주군"]
+      },
+      {
+        id: "sejong",
+        name: "세종특별자치시",
+        shortName: "세종",
+        items: [
+          "조치원권역 (북부)",
+          "정부청사·나성권역",
+          "보람·소담권역",
+          "연서·장군권역"
+        ]
+      },
+      {
+        id: "gyeonggi",
+        name: "경기도",
+        shortName: "경기",
+        items: [
+          "수원시", "화성시", "성남시", "부천시", "고양시", "용인시",
+          "안양시", "안산시", "파주시", "남양주시", "평택시", "시흥시",
+          "김포시", "의정부시", "광주시", "하남시", "광명시", "군포시",
+          "오산시", "이천시", "안성시", "구리시", "양주시", "포천시",
+          "여주시", "동두천시", "의왕시", "과천시", "양평군", "가평군", "연천군"
+        ]
+      },
+      {
+        id: "gangwon",
+        name: "강원특별자치도",
+        shortName: "강원",
+        items: [
+          "춘천시", "원주시", "강릉시", "동해시", "속초시", "삼척시",
+          "태백시", "홍천군", "횡성군", "영월군", "평창군", "정선군",
+          "철원군", "화천군", "양구군", "인제군", "고성군", "양양군"
+        ]
+      },
+      {
+        id: "chungbuk",
+        name: "충청북도",
+        shortName: "충북",
+        items: [
+          "청주시", "충주시", "제천시", "보은군", "옥천군", "영동군",
+          "증평군", "진천군", "괴산군", "음성군", "단양군"
+        ]
+      },
+      {
+        id: "chungnam",
+        name: "충청남도",
+        shortName: "충남",
+        items: [
+          "천안시", "아산시", "서산시", "당진시", "논산시", "보령시",
+          "공주시", "계룡시", "금산군", "부여군", "서천군", "청양군",
+          "홍성군", "예산군", "태안군"
+        ]
+      },
+      {
+        id: "jeonbuk",
+        name: "전북특별자치도",
+        shortName: "전북",
+        items: [
+          "전주시", "익산시", "군산시", "정읍시", "남원시", "김제시",
+          "완주군", "진안군", "무주군", "장수군", "임실군", "순창군",
+          "고창군", "부안군"
+        ]
+      },
+      {
+        id: "jeonnam_gwangju",
+        name: "전남광주통합특별시",
+        shortName: "전남광주",
+        items: [
+          "광주권 동구", "광주권 서구", "광주권 남구", "광주권 북구", "광주권 광산구",
+          "순천시", "여수시", "목포시", "광양시", "나주시",
+          "담양군", "곡성군", "구례군", "고흥군", "보성군", "화순군",
+          "장흥군", "강진군", "해남군", "영암군", "무안군", "함평군",
+          "영광군", "장성군", "완도군", "진도군", "신안군"
+        ]
+      },
+      {
+        id: "gyeongbuk",
+        name: "경상북도",
+        shortName: "경북",
+        items: [
+          "포항시", "구미시", "경주시", "경산시", "안동시", "김천시",
+          "영주시", "영천시", "상주시", "문경시", "의성군", "청송군",
+          "영양군", "영덕군", "청도군", "고령군", "성주군", "칠곡군",
+          "예천군", "봉화군", "울진군", "울릉군"
+        ]
+      },
+      {
+        id: "gyeongnam",
+        name: "경상남도",
+        shortName: "경남",
+        items: [
+          "창원시", "김해시", "양산시", "진주시", "거제시", "통영시",
+          "사천시", "밀양시", "의령군", "함안군", "창녕군", "고성군",
+          "남해군", "하동군", "산청군", "함양군", "거창군", "합천군"
+        ]
+      },
+      {
+        id: "jeju",
+        name: "제주특별자치도",
+        shortName: "제주",
+        items: [
+          "제주시 동지역 (신·구제주)",
+          "제주시 읍·면 (애월·한림·조천·구좌)",
+          "서귀포시 동지역 (중문·시내)",
+          "서귀포시 읍·면 (성산·표선·안덕·대정)"
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "korea_family_travel_draw_v1";
+
+    // =========================================================================
+    // 2. 앱 상태 관리
+    // =========================================================================
+    let appState = {
+      visited: {}, // key: `${sidoId}::${subName}`, value: { visited: true, date: 'YYYY-MM-DD', memo: '' }
+      history: [], // [{ sidoId, sidoName, subName, drawnAt }]
+      soundEnabled: true
+    };
+
+    let selectedSidoId = null;
+    let currentWinner = null; // { sidoId, sidoName, subName }
+    let isDrawing = false;
+    let dexFilter = "all";
+    let openAccordions = new Set(["gyeonggi"]); // 도감에서 펼쳐진 시·도 ID
+    let editingTarget = null; // 모달에서 편집 중인 { sidoId, sidoName, subName }
+    let resetConfirmStep = false;
+
+    // =========================================================================
+    // 3. 효과음 (Tone.js 웹 오디오 합성)
+    // =========================================================================
+    let synth = null;
+    function playTickSound(pitch = "C5") {
+      if (!appState.soundEnabled || typeof Tone === "undefined") return;
+      try {
+        if (Tone.context.state !== "running") Tone.start();
+        if (!synth) {
+          synth = new Tone.Synth({
+            oscillator: { type: "triangle" },
+            envelope: { attack: 0.005, decay: 0.06, sustain: 0, release: 0.05 }
+          }).toDestination();
+          synth.volume.value = -12;
+        }
+        synth.triggerAttackRelease(pitch, "32n");
+      } catch (e) {}
+    }
+
+    function playWinFanfare() {
+      if (!appState.soundEnabled || typeof Tone === "undefined") return;
+      try {
+        if (Tone.context.state !== "running") Tone.start();
+        const poly = new Tone.PolySynth(Tone.Synth).toDestination();
+        poly.volume.value = -10;
+        const now = Tone.now();
+        poly.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+        poly.triggerAttackRelease(["D5", "F#5", "A5"], "8n", now + 0.14);
+        poly.triggerAttackRelease(["C5", "E5", "G5", "C6"], "2n", now + 0.28);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      appState.soundEnabled = !appState.soundEnabled;
+      saveState();
+      updateSoundUI();
+      showToast(appState.soundEnabled ? "효과음이 켜졌습니다 🔊" : "효과음이 꺼졌습니다 🔇");
+    }
+
+    function updateSoundUI() {
+      const icon = document.getElementById("soundIcon");
+      const label = document.getElementById("soundLabel");
+      if (appState.soundEnabled) {
+        icon.setAttribute("data-lucide", "volume-2");
+        icon.className = "w-4 h-4 text-emerald-600";
+        label.textContent = "효과음 ON";
+      } else {
+        icon.setAttribute("data-lucide", "volume-x");
+        icon.className = "w-4 h-4 text-slate-400";
+        label.textContent = "효과음 OFF";
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. LocalStorage 저장 / 로드
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.visited = parsed.visited || {};
+          appState.history = parsed.history || [];
+          appState.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
+        }
+      } catch (e) {
+        console.error("데이터 로드 실패:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error("데이터 저장 실패:", e);
+      }
+    }
+
+    function getRegionKey(sidoId, subName) {
+      return `${sidoId}::${subName}`;
+    }
+
+    function isVisited(sidoId, subName) {
+      const entry = appState.visited[getRegionKey(sidoId, subName)];
+      return Boolean(entry && entry.visited);
+    }
+
+    function getEntry(sidoId, subName) {
+      return appState.visited[getRegionKey(sidoId, subName)] || { visited: false, date: "", memo: "" };
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    // =========================================================================
+    // 5. 전체 통계 및 시·도 미니 그리드 렌더링
+    // =========================================================================
+    function updateDashboard() {
+      let totalCount = 0;
+      let visitedCount = 0;
+
+      KOREA_REGIONS.forEach((sido) => {
+        totalCount += sido.items.length;
+        sido.items.forEach((sub) => {
+          if (isVisited(sido.id, sub)) visitedCount++;
+        });
+      });
+
+      const pct = totalCount === 0 ? 0 : ((visitedCount / totalCount) * 100).toFixed(1);
+      document.getElementById("totalProgressText").textContent = `${visitedCount} / ${totalCount} 지역 (${pct}%)`;
+      document.getElementById("remainingText").textContent = `남은 여행지: ${totalCount - visitedCount}곳`;
+      document.getElementById("totalProgressBar").style.width = `${pct}%`;
+
+      renderSidoMiniGrid();
+      renderRecentHistory();
+      if (!document.getElementById("viewDex").classList.contains("hidden")) {
+        renderDex();
+      }
+      if (selectedSidoId) {
+        renderStage2SubList();
+      }
+    }
+
+    function renderSidoMiniGrid() {
+      const container = document.getElementById("sidoMiniGrid");
+      container.innerHTML = "";
+
+      KOREA_REGIONS.forEach((sido) => {
+        const total = sido.items.length;
+        const done = sido.items.filter((sub) => isVisited(sido.id, sub)).length;
+        const remain = total - done;
+        const isCompleted = remain === 0;
+        const isSelected = selectedSidoId === sido.id;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = isCompleted || isDrawing;
+        btn.onclick = () => selectSidoDirectly(sido.id);
+
+        let cardClass = "p-3 rounded-2xl border text-left transition flex flex-col justify-between ";
+        if (isCompleted) {
+          cardClass += "bg-emerald-50/70 border-emerald-200 opacity-75 cursor-not-allowed";
+        } else if (isSelected) {
+          cardClass += "bg-rose-50 border-rose-500 ring-2 ring-rose-200 shadow-xs";
+        } else {
+          cardClass += "bg-white border-slate-200 hover:border-rose-300 hover:bg-rose-50/30";
+        }
+
+        btn.className = cardClass;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full gap-1">
+            <span class="font-bold text-xs sm:text-sm ${isCompleted ? "text-emerald-800" : "text-slate-800"} truncate">
+              ${sido.shortName}
+            </span>
+            ${isCompleted
+              ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-200/80 text-emerald-800">완주!</span>'
+              : `<span class="text-[11px] font-semibold text-slate-500">${done}/${total}</span>`
+            }
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+            <div class="h-full ${isCompleted ? "bg-emerald-500" : "bg-rose-400"}" style="width: ${(done / total) * 100}%"></div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 6. 2단계 제비뽑기 핵심 로직 & 애니메이션
+    // =========================================================================
+    function getAvailableSidos() {
+      return KOREA_REGIONS.filter((sido) =>
+        sido.items.some((sub) => !isVisited(sido.id, sub))
+      );
+    }
+
+    function startSidoDraw() {
+      if (isDrawing) return;
+      const candidates = getAvailableSidos();
+      if (candidates.length === 0) {
+        showToast("🎉 축하합니다! 대한민국 228개 모든 지역을 완주하셨습니다!");
+        return;
+      }
+
+      isDrawing = true;
+      const drawBtn = document.getElementById("drawSidoBtn");
+      const goBtn = document.getElementById("goStage2Btn");
+      const box = document.getElementById("sidoTicketBox");
+      const display = document.getElementById("sidoDisplay");
+      const subDisplay = document.getElementById("sidoSubDisplay");
+
+      drawBtn.disabled = true;
+      goBtn.disabled = true;
+      goBtn.className = "w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-200 text-slate-400 font-bold text-base transition flex items-center justify-center gap-2 cursor-not-allowed";
+      box.classList.add("animate-shake", "border-rose-500", "bg-rose-50/40");
+      subDisplay.textContent = "쪽지함을 힘차게 흔드는 중...";
+
+      const targetSido = candidates[Math.floor(Math.random() * candidates.length)];
+      const totalSteps = 22;
+      let step = 0;
+
+      function tick() {
+        step++;
+        const randomItem = candidates[Math.floor(Math.random() * candidates.length)];
+        display.textContent = randomItem.name;
+        playTickSound(step % 2 === 0 ? "E5" : "G5");
+
+        if (step < totalSteps) {
+          // 점점 느려지는 감속 이징
+          const delay = 45 + Math.pow(step / totalSteps, 2.2) * 240;
+          setTimeout(tick, delay);
+        } else {
+          // 최종 당첨
+          selectedSidoId = targetSido.id;
+          display.textContent = `🎊 ${targetSido.name}`;
+          display.classList.add("animate-pop");
+          setTimeout(() => display.classList.remove("animate-pop"), 500);
+
+          const remainCount = targetSido.items.filter((s) => !isVisited(targetSido.id, s)).length;
+          subDisplay.textContent = `남은 세부 여행지 ${remainCount}곳이 기다리고 있어요!`;
+
+          box.classList.remove("animate-shake");
+          drawBtn.disabled = false;
+          isDrawing = false;
+
+          enableStage2Button();
+          renderSidoMiniGrid();
+          playTickSound("C6");
+        }
+      }
+
+      tick();
+    }
+
+    function selectSidoDirectly(sidoId) {
+      if (isDrawing) return;
+      const sido = KOREA_REGIONS.find((s) => s.id === sidoId);
+      if (!sido) return;
+
+      selectedSidoId = sidoId;
+      const remainCount = sido.items.filter((s) => !isVisited(sido.id, s)).length;
+
+      document.getElementById("sidoDisplay").textContent = `📍 ${sido.name}`;
+      document.getElementById("sidoSubDisplay").textContent = `직접 선택됨 · 남은 세부 여행지 ${remainCount}곳`;
+      document.getElementById("sidoTicketBox").classList.add("border-rose-500");
+
+      enableStage2Button();
+      renderSidoMiniGrid();
+      playTickSound("A5");
+    }
+
+    function enableStage2Button() {
+      const goBtn = document.getElementById("goStage2Btn");
+      goBtn.disabled = false;
+      goBtn.className = "w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer animate-pop";
+    }
+
+    function proceedToStage2() {
+      if (!selectedSidoId || isDrawing) return;
+      const sido = KOREA_REGIONS.find((s) => s.id === selectedSidoId);
+      if (!sido) return;
+
+      // 스텝퍼 UI 업데이트
+      document.getElementById("stepConnector").style.width = "100%";
+      document.getElementById("step2Badge").className = "w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-indigo-600 text-white shadow-md shadow-indigo-200 transition";
+      document.getElementById("step2Title").className = "text-sm font-bold text-slate-800";
+
+      // 패널 전환
+      document.getElementById("stage1Panel").classList.add("hidden");
+      document.getElementById("stage2Panel").classList.remove("hidden");
+
+      // 2단계 초기화
+      currentWinner = null;
+      document.getElementById("winnerActionArea").classList.add("hidden");
+      document.getElementById("selectedSidoPill").textContent = `📍 선택된 쪽지함: ${sido.name}`;
+      document.getElementById("subTicketHeader").textContent = `${sido.name} 쪽지함`;
+      document.getElementById("subDisplay").textContent = "🎫 쪽지를 뽑아주세요";
+      document.getElementById("subSubDisplay").textContent = "아래 버튼을 누르면 미방문 세부 지역 중 1곳이 추첨됩니다.";
+
+      renderStage2SubList();
+      lucide.createIcons();
+    }
+
+    function backToStage1() {
+      if (isDrawing) return;
+      document.getElementById("stepConnector").style.width = "0%";
+      document.getElementById("step2Badge").className = "w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-slate-200 text-slate-500 transition";
+      document.getElementById("step2Title").className = "text-sm font-bold text-slate-400";
+
+      document.getElementById("stage2Panel").classList.add("hidden");
+      document.getElementById("stage1Panel").classList.remove("hidden");
+      renderSidoMiniGrid();
+    }
+
+    function renderStage2SubList() {
+      const sido = KOREA_REGIONS.find((s) => s.id === selectedSidoId);
+      if (!sido) return;
+
+      const remain = sido.items.filter((sub) => !isVisited(sido.id, sub)).length;
+      document.getElementById("stage2BadgeInfo").textContent = `남은 쪽지: ${remain} / ${sido.items.length}개`;
+
+      const listEl = document.getElementById("stage2SubList");
+      listEl.innerHTML = "";
+
+      sido.items.forEach((sub) => {
+        const done = isVisited(sido.id, sub);
+        const isCurrentWin = currentWinner && currentWinner.sidoId === sido.id && currentWinner.subName === sub;
+
+        const chip = document.createElement("span");
+        let cls = "px-2.5 py-1 rounded-lg text-xs font-semibold border transition ";
+        if (isCurrentWin) {
+          cls += "bg-amber-100 border-amber-400 text-amber-900 ring-2 ring-amber-300 font-bold";
+        } else if (done) {
+          cls += "bg-slate-100 border-slate-200 text-slate-400 line-through";
+        } else {
+          cls += "bg-white border-slate-200 text-slate-700";
+        }
+        chip.className = cls;
+        chip.textContent = sub;
+        listEl.appendChild(chip);
+      });
+    }
+
+    function startSubDraw() {
+      if (isDrawing || !selectedSidoId) return;
+      const sido = KOREA_REGIONS.find((s) => s.id === selectedSidoId);
+      if (!sido) return;
+
+      const candidates = sido.items.filter((sub) => !isVisited(sido.id, sub));
+      if (candidates.length === 0) {
+        showToast(`${sido.name}의 모든 지역을 이미 방문하셨습니다! 다른 시·도를 골라주세요.`);
+        return;
+      }
+
+      isDrawing = true;
+      const drawBtn = document.getElementById("drawSubBtn");
+      const box = document.getElementById("subTicketBox");
+      const display = document.getElementById("subDisplay");
+      const subDisplay = document.getElementById("subSubDisplay");
+      const actionArea = document.getElementById("winnerActionArea");
+
+      drawBtn.disabled = true;
+      actionArea.classList.add("hidden");
+      box.classList.add("animate-shake", "border-indigo-500", "bg-indigo-50/40");
+      subDisplay.textContent = `${sido.name} 쪽지함에서 황금 쪽지를 고르는 중...`;
+
+      const targetSub = candidates[Math.floor(Math.random() * candidates.length)];
+      const totalSteps = 26;
+      let step = 0;
+
+      function tick() {
+        step++;
+        const randomSub = candidates[Math.floor(Math.random() * candidates.length)];
+        display.textContent = randomSub;
+        playTickSound(step % 2 === 0 ? "F5" : "A5");
+
+        if (step < totalSteps) {
+          const delay = 40 + Math.pow(step / totalSteps, 2.3) * 660;
+          setTimeout(tick, delay);
+        } else {
+          // 최종 당첨 완료
+          isDrawing = false;
+          drawBtn.disabled = false;
+          box.classList.remove("animate-shake", "bg-indigo-50/40");
+          box.classList.add("border-amber-400", "bg-amber-50/30");
+
+          currentWinner = {
+            sidoId: sido.id,
+            sidoName: sido.name,
+            subName: targetSub
+          };
+
+          display.textContent = `🎉 ${targetSub}`;
+          display.classList.add("animate-pop");
+          setTimeout(() => display.classList.remove("animate-pop"), 500);
+
+          subDisplay.textContent = `이번 2주 여행지는 [${sido.name} ${targetSub}] 입니다!`;
+
+          // 히스토리 추가
+          appState.history.unshift({
+            sidoId: sido.id,
+            sidoName: sido.name,
+            subName: targetSub,
+            drawnAt: new Date().toLocaleString("ko-KR", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            })
+          });
+          if (appState.history.length > 20) appState.history.pop();
+          saveState();
+
+          updateWinnerActionUI();
+          renderStage2SubList();
+          renderRecentHistory();
+          triggerConfetti();
+          playWinFanfare();
+        }
+      }
+
+      tick();
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === "undefined") return;
+      confetti({
+        particleCount: 85,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    }
+
+    function updateWinnerActionUI() {
+      if (!currentWinner) return;
+      const actionArea = document.getElementById("winnerActionArea");
+      const btn = document.getElementById("markWinnerVisitedBtn");
+      actionArea.classList.remove("hidden");
+
+      const done = isVisited(currentWinner.sidoId, currentWinner.subName);
+      if (done) {
+        btn.className = "w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-bold text-sm transition flex items-center justify-center gap-2";
+        btn.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span>방문 완료됨 (취소하려면 클릭)</span>`;
+      } else {
+        btn.className = "w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2";
+        btn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>이 여행지 방문 완료 체크하기!</span>`;
+      }
+      lucide.createIcons();
+    }
+
+    function toggleWinnerVisited() {
+      if (!currentWinner) return;
+      const key = getRegionKey(currentWinner.sidoId, currentWinner.subName);
+      const prev = getEntry(currentWinner.sidoId, currentWinner.subName);
+      const nextVisited = !prev.visited;
+
+      appState.visited[key] = {
+        visited: nextVisited,
+        date: nextVisited ? (prev.date || getTodayStr()) : prev.date,
+        memo: prev.memo || ""
+      };
+      saveState();
+      updateWinnerActionUI();
+      updateDashboard();
+
+      if (nextVisited) {
+        showToast(`✅ [${currentWinner.sidoName} ${currentWinner.subName}] 방문 완료 처리되었습니다!`);
+        triggerConfetti();
+      } else {
+        showToast("방문 완료 체크가 해제되었습니다.");
+      }
+    }
+
+    function openMemoModalForWinner() {
+      if (!currentWinner) return;
+      openMemoModal(currentWinner.sidoId, currentWinner.sidoName, currentWinner.subName);
+    }
+
+    // =========================================================================
+    // 7. 최근 히스토리 렌더링
+    // =========================================================================
+    function renderRecentHistory() {
+      const container = document.getElementById("recentHistoryList");
+      if (appState.history.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 text-xs text-slate-400">
+            아직 추첨 기록이 없습니다. 위에서 첫 번째 여행지를 뽑아보세요!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "";
+      appState.history.slice(0, 6).forEach((item) => {
+        const done = isVisited(item.sidoId, item.subName);
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100";
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-700 shrink-0">
+              ${item.sidoName}
+            </span>
+            <span class="font-bold text-sm text-slate-800 truncate">${item.subName}</span>
+            <span class="text-[11px] text-slate-400 shrink-0">${item.drawnAt}</span>
+          </div>
+          <button type="button" onclick="quickToggleVisited('${item.sidoId}', '${item.sidoName}', '${item.subName}')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition ${
+              done
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-white border border-slate-200 text-slate-600 hover:border-emerald-400"
+            }">
+            ${done ? "✓ 방문완료" : "방문체크"}
+          </button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function clearHistory() {
+      appState.history = [];
+      saveState();
+      renderRecentHistory();
+      showToast("최근 추첨 히스토리를 비웠습니다.");
+    }
+
+    // =========================================================================
+    // 8. 전체 여행 도감 (체크리스트 & 메모)
+    // =========================================================================
+    function switchTab(tab) {
+      const drawBtn = document.getElementById("tabDrawBtn");
+      const dexBtn = document.getElementById("tabDexBtn");
+      const viewDraw = document.getElementById("viewDraw");
+      const viewDex = document.getElementById("viewDex");
+
+      if (tab === "draw") {
+        drawBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition shadow-sm bg-white text-rose-600";
+        dexBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:text-slate-900";
+        viewDraw.classList.remove("hidden");
+        viewDex.classList.add("hidden");
+      } else {
+        dexBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition shadow-sm bg-white text-indigo-600";
+        drawBtn.className = "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition text-slate-600 hover:text-slate-900";
+        viewDex.classList.remove("hidden");
+        viewDraw.classList.add("hidden");
+        renderDex();
+      }
+      lucide.createIcons();
+    }
+
+    function setDexFilter(filter) {
+      dexFilter = filter;
+      const btns = {
+        all: document.getElementById("filterAllBtn"),
+        unvisited: document.getElementById("filterUnvisitedBtn"),
+        visited: document.getElementById("filterVisitedBtn")
+      };
+
+      Object.keys(btns).forEach((k) => {
+        if (k === filter) {
+          btns[k].className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition";
+        } else {
+          btns[k].className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        }
+      });
+      renderDex();
+    }
+
+    function toggleAccordion(sidoId) {
+      if (openAccordions.has(sidoId)) {
+        openAccordions.delete(sidoId);
+      } else {
+        openAccordions.add(sidoId);
+      }
+      renderDex();
+    }
+
+    function quickToggleVisited(sidoId, sidoName, subName) {
+      const key = getRegionKey(sidoId, subName);
+      const prev = getEntry(sidoId, subName);
+      const nextVisited = !prev.visited;
+
+      appState.visited[key] = {
+        visited: nextVisited,
+        date: nextVisited ? (prev.date || getTodayStr()) : prev.date,
+        memo: prev.memo || ""
+      };
+      saveState();
+      updateWinnerActionUI();
+      updateDashboard();
+
+      if (nextVisited) {
+        playTickSound("C6");
+      }
+    }
+
+    function renderDex() {
+      const container = document.getElementById("dexContainer");
+      const query = document.getElementById("dexSearchInput").value.trim().toLowerCase();
+      container.innerHTML = "";
+
+      let matchAnySido = false;
+
+      KOREA_REGIONS.forEach((sido) => {
+        const total = sido.items.length;
+        const doneCount = sido.items.filter((sub) => isVisited(sido.id, sub)).length;
+        const pct = Math.round((doneCount / total) * 100);
+
+        // 필터 및 검색 적용
+        const filteredItems = sido.items.filter((sub) => {
+          const entry = getEntry(sido.id, sub);
+          if (dexFilter === "visited" && !entry.visited) return false;
+          if (dexFilter === "unvisited" && entry.visited) return false;
+
+          if (query) {
+            const hay = `${sido.name} ${sub} ${entry.memo || ""}`.toLowerCase();
+            return hay.includes(query);
+          }
+          return true;
+        });
+
+        if (filteredItems.length === 0) return;
+        matchAnySido = true;
+
+        const isOpen = query.length > 0 || openAccordions.has(sido.id);
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden";
+
+        // 아코디언 헤더
+        const header = document.createElement("button");
+        header.type = "button";
+        header.onclick = () => toggleAccordion(sido.id);
+        header.className = "w-full p-4 sm:px-6 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition text-left";
+        header.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0 ${
+              doneCount === total
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-slate-100 text-slate-700"
+            }">
+              ${pct}%
+            </span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm sm:text-base text-slate-800 truncate">${sido.name}</div>
+              <div class="text-xs text-slate-500">${doneCount} / ${total} 지역 방문 완료</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="hidden sm:block w-28 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${doneCount === total ? "bg-emerald-500" : "bg-indigo-500"}" style="width: ${pct}%"></div>
+            </div>
+            <i data-lucide="${isOpen ? "chevron-up" : "chevron-down"}" class="w-5 h-5 text-slate-400"></i>
+          </div>
+        `;
+        card.appendChild(header);
+
+        // 아코디언 바디
+        if (isOpen) {
+          const body = document.createElement("div");
+          body.className = "p-4 sm:px-6 pt-2 pb-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-slate-50/40";
+
+          filteredItems.forEach((sub) => {
+            const entry = getEntry(sido.id, sub);
+            const itemCard = document.createElement("div");
+            itemCard.className = `p-3 rounded-2xl border transition flex items-start justify-between gap-2 ${
+              entry.visited
+                ? "bg-emerald-50/60 border-emerald-200"
+                : "bg-white border-slate-200/80 hover:border-slate-300"
+            }`;
+
+            itemCard.innerHTML = `
+              <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                <button type="button" onclick="quickToggleVisited('${sido.id}', '${sido.name}', '${sub}')"
+                  class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center border transition shrink-0 ${
+                    entry.visited
+                      ? "bg-emerald-500 border-emerald-500 text-white"
+                      : "bg-white border-slate-300 hover:border-emerald-400"
+                  }"
+                  aria-label="${sub} 방문 체크">
+                  ${entry.visited ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ""}
+                </button>
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-bold ${entry.visited ? "text-emerald-950" : "text-slate-800"} break-keep">
+                    ${sub}
+                  </div>
+                  ${entry.date ? `<div class="text-[11px] text-emerald-700 font-medium mt-0.5">📅 ${entry.date}</div>` : ""}
+                  ${entry.memo ? `<div class="text-xs text-slate-600 mt-1 line-clamp-2 break-keep">💬 ${escapeHtml(entry.memo)}</div>` : ""}
+                </div>
+              </div>
+
+              <button type="button" onclick="openMemoModal('${sido.id}', '${sido.name}', '${sub}')"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition shrink-0"
+                title="방문 날짜 및 메모 편집">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            `;
+            body.appendChild(itemCard);
+          });
+
+          card.appendChild(body);
+        }
+
+        container.appendChild(card);
+      });
+
+      if (!matchAnySido) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 text-center border border-slate-200/80 text-sm text-slate-400">
+            조건에 일치하는 지역이 없습니다.
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 9. 메모 & 날짜 모달
+    // =========================================================================
+    function openMemoModal(sidoId, sidoName, subName) {
+      editingTarget = { sidoId, sidoName, subName };
+      const entry = getEntry(sidoId, subName);
+
+      document.getElementById("memoModalSido").textContent = sidoName;
+      document.getElementById("memoModalTitle").textContent = subName;
+      document.getElementById("memoVisitedCheck").checked = entry.visited;
+      document.getElementById("memoDateInput").value = entry.date || getTodayStr();
+      document.getElementById("memoTextInput").value = entry.memo || "";
+
+      const modal = document.getElementById("memoModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeMemoModal() {
+      const modal = document.getElementById("memoModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      editingTarget = null;
+    }
+
+    function saveMemoModal() {
+      if (!editingTarget) return;
+      const { sidoId, sidoName, subName } = editingTarget;
+      const visited = document.getElementById("memoVisitedCheck").checked;
+      const date = document.getElementById("memoDateInput").value;
+      const memo = document.getElementById("memoTextInput").value.trim();
+
+      appState.visited[getRegionKey(sidoId, subName)] = {
+        visited,
+        date: visited || memo ? date : "",
+        memo
+      };
+      saveState();
+      closeMemoModal();
+      updateWinnerActionUI();
+      updateDashboard();
+      showToast(`[${sidoName} ${subName}] 기록이 저장되었습니다!`);
+    }
+
+    // =========================================================================
+    // 10. 데이터 백업 / 복원 / 초기화 모달
+    // =========================================================================
+    function openDataModal() {
+      resetConfirmStep = false;
+      document.getElementById("resetBtnText").textContent = "전체 방문 기록 초기화";
+      const modal = document.getElementById("dataModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      lucide.createIcons();
+    }
+
+    function closeDataModal() {
+      const modal = document.getElementById("dataModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function exportJsonData() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `korea-travel-record-${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("백업 JSON 파일이 다운로드되었습니다.");
+    }
+
+    function importJsonData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed.visited !== "object") {
+            throw new Error("올바르지 않은 백업 파일 형식입니다.");
+          }
+          appState.visited = parsed.visited || {};
+          appState.history = Array.isArray(parsed.history) ? parsed.history : [];
+          saveState();
+          updateDashboard();
+          closeDataModal();
+          showToast("✅ 백업 데이터를 성공적으로 복원했습니다!");
+        } catch (err) {
+          showToast("❌ 파일을 읽을 수 없습니다. 올바른 JSON 백업 파일인지 확인해주세요.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function handleResetData() {
+      if (!resetConfirmStep) {
+        resetConfirmStep = true;
+        document.getElementById("resetBtnText").textContent = "정말 초기화할까요? (데이터는 복구 불가)";
+        return;
+      }
+
+      appState.visited = {};
+      appState.history = [];
+      selectedSidoId = null;
+      currentWinner = null;
+      saveState();
+      backToStage1();
+      document.getElementById("sidoDisplay").textContent = "❓ 두근두근 시·도 뽑기";
+      document.getElementById("sidoSubDisplay").textContent = "아래 버튼을 눌러 16개 시·도 중 한 곳을 추첨하거나, 아래 카드에서 직접 골라보세요!";
+      updateDashboard();
+      closeDataModal();
+      showToast("모든 방문 기록이 초기화되었습니다.");
+    }
+
+    // =========================================================================
+    // 11. 토스트 알림 유틸리티
+    // =========================================================================
+    function showToast(message) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm font-semibold shadow-xl animate-pop";
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.3s";
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 12. 초기화
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      updateSoundUI();
+      updateDashboard();
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
