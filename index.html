@@ -16,6 +16,11 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <!-- Tone.js (효과음 합성 - 외부 오디오 URL 없이 순수 웹 오디오로 효과음 생성) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Leaflet 지도 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 
   <style>
     body {
@@ -104,7 +109,7 @@
             <span class="hidden sm:inline" id="soundLabel">효과음 ON</span>
           </button>
 
-          <button type="button" onclick="openDataModal()"
+          <button id="openDataModalBtn" type="button" onclick="openDataModal()"
             class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
             title="데이터 백업 및 초기화">
             <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i>
@@ -274,16 +279,32 @@
               <div id="subTicketHeader" class="text-xs font-bold tracking-widest text-indigo-400 uppercase mb-2">
                 2ND DRAW · DESTINATION TICKET
               </div>
-              <div id="subDisplay" class="font-display text-3xl sm:text-5xl text-slate-800 min-h-[3.5rem] flex items-center justify-center break-keep">
-                🎫 쪽지를 뽑아주세요
+              <div class="flex min-h-[3.5rem] items-center justify-center gap-2.5">
+                <span id="subDisplay" class="min-w-0 break-keep font-display text-3xl text-slate-800 sm:text-5xl">🎫 쪽지를 뽑아주세요</span>
+                <button id="winnerMapBtn" type="button" onclick="openWinnerMap()" aria-label="당첨 지역 지도 보기" aria-haspopup="dialog"
+                  title="지도 보기" class="hidden shrink-0 rounded-xl bg-indigo-50 p-3 text-indigo-700 transition hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                  <i data-lucide="map" class="h-5 w-5" aria-hidden="true"></i>
+                </button>
               </div>
               <p id="subSubDisplay" class="text-xs sm:text-sm text-slate-500 mt-3">
                 아직 방문하지 않은 세부 지역 중에서 랜덤으로 한 곳을 뽑습니다.
               </p>
 
-              <!-- 당첨 후 빠른 방문 완료 체크 영역 -->
-              <div id="winnerActionArea" class="hidden mt-6 pt-5 border-t border-dashed border-slate-200 animate-pop">
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+              <!-- 당첨 후 추천 및 방문 기록 -->
+              <div id="winnerActionArea" class="hidden mt-4 animate-pop">
+                <div class="flex flex-wrap justify-center gap-2">
+                  <button type="button" onclick="openRecommendationModal('attractions')" aria-haspopup="dialog"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-100 transition">
+                    <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
+                    추천 여행지
+                  </button>
+                  <button type="button" onclick="openRecommendationModal('restaurants')" aria-haspopup="dialog"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-100 transition">
+                    <i data-lucide="utensils" class="w-4 h-4" aria-hidden="true"></i>
+                    추천 맛집
+                  </button>
+                </div>
+                <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5 border-t border-dashed border-slate-200 pt-5">
                   <button id="markWinnerVisitedBtn" type="button" onclick="toggleWinnerVisited()"
                     class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
@@ -457,16 +478,102 @@
           <button id="resetConfirmBtn" type="button" onclick="handleResetData()"
             class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm flex items-center justify-center gap-2 transition">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
-            <span id="resetBtnText">전체 방문 기록 초기화</span>
+            <span>전체 방문 기록 초기화</span>
           </button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- ==================== 모달 3: 방문 기록 초기화 확인 ==================== -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="resetConfirmTitle" aria-describedby="resetConfirmDescription"
+      class="animate-pop w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+      <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-700">
+        <i data-lucide="trash-2" class="h-6 w-6" aria-hidden="true"></i>
+      </div>
+
+      <h3 id="resetConfirmTitle" class="text-lg font-extrabold text-slate-900">전체 방문 기록을 초기화할까요?</h3>
+      <p id="resetConfirmDescription" class="mt-2 text-sm leading-relaxed text-slate-600">
+        모든 방문 기록, 여행 메모와 추첨 기록이 삭제됩니다. 삭제 후 복구하려면 백업 파일이 필요합니다.
+      </p>
+
+      <label for="resetConfirmInput" class="mt-5 block text-sm text-slate-700">
+        계속하려면 <strong class="text-rose-700">삭제</strong>를 입력하세요.
+      </label>
+      <input id="resetConfirmInput" type="text" autocomplete="off" spellcheck="false"
+        class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200" />
+      <p id="resetConfirmStatus" role="alert" class="text-sm text-rose-700 [&:not(:empty)]:mt-2"></p>
+
+      <div class="mt-5 grid grid-cols-2 gap-2">
+        <button id="resetConfirmCancel" type="button"
+          class="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">
+          취소
+        </button>
+        <button id="resetConfirmDelete" type="button" disabled
+          class="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white enabled:hover:bg-rose-800 disabled:cursor-not-allowed disabled:bg-rose-100 disabled:text-rose-500">
+          삭제
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 당첨 지역 추천 모달 -->
+  <dialog id="recommendationModal" aria-labelledby="recommendationTitle" aria-describedby="recommendationRegion"
+    class="m-auto w-11/12 max-w-lg max-h-[85dvh] overflow-y-auto rounded-3xl bg-white text-slate-800 shadow-2xl backdrop:bg-slate-950/60">
+    <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+      <div>
+        <h3 id="recommendationTitle" class="text-lg font-extrabold"></h3>
+        <p id="recommendationRegion" class="mt-1 text-sm font-semibold text-indigo-700"></p>
+      </div>
+      <button type="button" onclick="closeRecommendationModal()" aria-label="추천 닫기" autofocus
+        class="shrink-0 rounded-full p-2 text-slate-500 hover:bg-slate-100">
+        <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="px-5 py-5 sm:px-6">
+      <p id="recommendationMessage" role="status" class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]"></p>
+      <form id="recommendationKeyForm" class="mt-4 space-y-2" hidden>
+        <label for="recommendationKeyInput" class="block text-sm font-bold">Gemini API 키</label>
+        <input id="recommendationKeyInput" type="password" required autocomplete="off" spellcheck="false"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" />
+        <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+          추천 받기
+        </button>
+      </form>
+      <button id="recommendationRetry" type="button" onclick="loadRecommendation()" hidden
+        class="mt-4 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+        다시 시도
+      </button>
+    </div>
+  </dialog>
+
+  <!-- 당첨 지역 지도 모달 -->
+  <dialog id="winnerMapDialog" aria-labelledby="winnerMapTitle"
+    class="m-auto max-h-[90dvh] w-11/12 max-w-2xl overflow-y-auto rounded-3xl bg-white text-slate-800 shadow-2xl backdrop:bg-slate-950/60">
+    <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+      <h3 id="winnerMapTitle" class="min-w-0 break-keep text-lg font-extrabold"></h3>
+      <button type="button" onclick="closeWinnerMap()" aria-label="지도 닫기" autofocus
+        class="shrink-0 rounded-full p-2 text-slate-500 hover:bg-slate-100">
+        <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p id="winnerMapStatus" role="status" class="px-5 py-6 text-sm text-slate-600 sm:px-6"></p>
+    <div id="winnerMapCanvas" class="h-[min(55dvh,30rem)] bg-slate-100" role="region" aria-label="당첨 지역 지도" hidden></div>
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-100 px-5 py-3 text-xs sm:px-6">
+      <a href="https://business.juso.go.kr/jst/jstAddressCuration" target="_blank" rel="noopener noreferrer" class="text-slate-600 underline">
+        행정 경계 · 행정안전부 주소정보
+      </a>
+      <a id="winnerMapExternalLink" target="_blank" rel="noopener noreferrer" class="font-bold text-indigo-700 underline">
+        Google 지도에서 검색
+      </a>
+    </div>
+  </dialog>
+
   <!-- 토스트 알림 컨테이너 -->
   <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
 
+  <script src="./gemini.js"></script>
   <script>
     // =========================================================================
     // 1. 대한민국 16개 시·도 및 228개 세부 지역 마스터 데이터 (2026.07 개편 기준)
@@ -649,7 +756,6 @@
     let dexFilter = "all";
     let openAccordions = new Set(["gyeonggi"]); // 도감에서 펼쳐진 시·도 ID
     let editingTarget = null; // 모달에서 편집 중인 { sidoId, sidoName, subName }
-    let resetConfirmStep = false;
 
     // =========================================================================
     // 3. 효과음 (Tone.js 웹 오디오 합성)
@@ -722,11 +828,13 @@
       }
     }
 
-    function saveState() {
+    function saveState(state = appState) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
       } catch (e) {
         console.error("데이터 저장 실패:", e);
+        return false;
       }
     }
 
@@ -843,14 +951,12 @@
 
       isDrawing = true;
       const drawBtn = document.getElementById("drawSidoBtn");
-      const goBtn = document.getElementById("goStage2Btn");
       const box = document.getElementById("sidoTicketBox");
       const display = document.getElementById("sidoDisplay");
       const subDisplay = document.getElementById("sidoSubDisplay");
 
       drawBtn.disabled = true;
-      goBtn.disabled = true;
-      goBtn.className = "w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-200 text-slate-400 font-bold text-base transition flex items-center justify-center gap-2 cursor-not-allowed";
+      disableStage2Button();
       box.classList.add("animate-shake", "border-rose-500", "bg-rose-50/40");
       subDisplay.textContent = "쪽지함을 힘차게 흔드는 중...";
 
@@ -914,6 +1020,12 @@
       goBtn.className = "w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer animate-pop";
     }
 
+    function disableStage2Button() {
+      const goBtn = document.getElementById("goStage2Btn");
+      goBtn.disabled = true;
+      goBtn.className = "w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-200 text-slate-400 font-bold text-base transition flex items-center justify-center gap-2 cursor-not-allowed";
+    }
+
     function proceedToStage2() {
       if (!selectedSidoId || isDrawing) return;
       const sido = KOREA_REGIONS.find((s) => s.id === selectedSidoId);
@@ -930,6 +1042,7 @@
 
       // 2단계 초기화
       currentWinner = null;
+      winnerMapBtn.classList.add("hidden");
       document.getElementById("winnerActionArea").classList.add("hidden");
       document.getElementById("selectedSidoPill").textContent = `📍 선택된 쪽지함: ${sido.name}`;
       document.getElementById("subTicketHeader").textContent = `${sido.name} 쪽지함`;
@@ -999,6 +1112,7 @@
       const actionArea = document.getElementById("winnerActionArea");
 
       drawBtn.disabled = true;
+      winnerMapBtn.classList.add("hidden");
       actionArea.classList.add("hidden");
       box.classList.add("animate-shake", "border-indigo-500", "bg-indigo-50/40");
       subDisplay.textContent = `${sido.name} 쪽지함에서 황금 쪽지를 고르는 중...`;
@@ -1030,10 +1144,12 @@
           };
 
           display.textContent = `🎉 ${targetSub}`;
+          winnerMapBtn.setAttribute("aria-label", `${targetSub} 지도 보기`);
+          winnerMapBtn.classList.remove("hidden");
           display.classList.add("animate-pop");
           setTimeout(() => display.classList.remove("animate-pop"), 500);
 
-          subDisplay.textContent = `이번 2주 여행지는 [${sido.name} ${targetSub}] 입니다!`;
+          subDisplay.textContent = `이번주 여행지는 [${sido.name} ${targetSub}] 입니다!`;
 
           // 히스토리 추가
           appState.history.unshift({
@@ -1086,6 +1202,205 @@
       }
       lucide.createIcons();
     }
+
+    const winnerMapBtn = document.getElementById("winnerMapBtn");
+    const winnerMapDialog = document.getElementById("winnerMapDialog");
+    const winnerMapCanvas = document.getElementById("winnerMapCanvas");
+    const winnerMapStatus = document.getElementById("winnerMapStatus");
+    const winnerMapBoundaries = new Map();
+    const winnerTownFilters = {
+      "조치원권역 (북부)": "emd_kor_nm = '조치원읍'",
+      "정부청사·나성권역": "emd_kor_nm IN ('어진동','나성동')",
+      "보람·소담권역": "emd_kor_nm IN ('보람동','소담동')",
+      "연서·장군권역": "emd_kor_nm IN ('연서면','장군면')",
+      "제주시 동지역 (신·구제주)": "sig_kor_nm = '제주시' AND emd_kor_nm LIKE '%동'",
+      "제주시 읍·면 (애월·한림·조천·구좌)": "sig_kor_nm = '제주시' AND emd_kor_nm IN ('애월읍','한림읍','조천읍','구좌읍')",
+      "서귀포시 동지역 (중문·시내)": "sig_kor_nm = '서귀포시' AND emd_kor_nm LIKE '%동'",
+      "서귀포시 읍·면 (성산·표선·안덕·대정)": "sig_kor_nm = '서귀포시' AND emd_kor_nm IN ('성산읍','표선면','안덕면','대정읍')",
+    };
+    let winnerMap = null;
+    let winnerMapRequest = null;
+
+    function getWinnerBoundaryUrl(winner) {
+      const townFilter = winnerTownFilters[winner.subName];
+      const layer = townFilter ? "GEMD_view" : "SGG_view";
+      const district = winner.subName.replace(/^광주권 /, "").replaceAll("'", "''");
+      const province = winner.sidoName.replaceAll("'", "''");
+      const areaFilter = townFilter || `(sig_kor_nm = '${district}' OR sig_kor_nm LIKE '${district} %')`;
+      const params = new URLSearchParams({
+        where: `ctp_kor_nm = '${province}' AND ${areaFilter}`,
+        f: "geojson",
+        outFields: "objectid",
+        returnGeometry: "true",
+        outSR: "4326",
+        geometryPrecision: "4",
+        maxAllowableOffset: "0.001",
+      });
+      return `https://portal.esrikr.com/arcgis/rest/services/Hosted/${layer}/FeatureServer/0/query?${params}`;
+    }
+
+    async function openWinnerMap() {
+      if (!currentWinner || isDrawing || winnerMapDialog.open) return;
+
+      const winner = currentWinner;
+      const title = `${winner.sidoName} ${winner.subName}`;
+      const boundsUrl = getWinnerBoundaryUrl(winner);
+      document.getElementById("winnerMapTitle").textContent = title;
+      document.getElementById("winnerMapExternalLink").href = `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: title })}`;
+      winnerMapStatus.textContent = "당첨 지역 지도를 불러오는 중이에요…";
+      winnerMapStatus.hidden = false;
+      winnerMapCanvas.hidden = true;
+      winnerMapDialog.showModal();
+
+      const request = new AbortController();
+      winnerMapRequest = request;
+      const timeout = setTimeout(() => request.abort(), 15000);
+
+      try {
+        let boundary = winnerMapBoundaries.get(boundsUrl);
+        if (!boundary) {
+          const response = await fetch(boundsUrl, { signal: request.signal });
+          if (!response.ok) throw new Error("행정 경계 요청 실패");
+          boundary = await response.json();
+        }
+        if (winnerMapRequest !== request) return;
+        if (!boundary.features?.length) throw new Error("행정 경계 없음");
+
+        const outline = L.geoJSON(boundary, { style: { color: "#4338ca", weight: 2, fillOpacity: 0.22 } });
+        const bounds = outline.getBounds();
+        if (!bounds.isValid()) throw new Error("잘못된 행정 경계");
+        winnerMapBoundaries.set(boundsUrl, boundary);
+        winnerMapCanvas.hidden = false;
+        winnerMap = L.map(winnerMapCanvas, { scrollWheelZoom: false });
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(winnerMap);
+        outline.addTo(winnerMap);
+        winnerMap.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
+        winnerMapStatus.hidden = true;
+      } catch {
+        if (winnerMapRequest !== request) return;
+        winnerMap?.remove();
+        winnerMap = null;
+        winnerMapCanvas.hidden = true;
+        winnerMapStatus.textContent = "지도를 불러오지 못했어요. 아래 링크에서 당첨 지역을 검색할 수 있습니다.";
+      } finally {
+        clearTimeout(timeout);
+        if (winnerMapRequest === request) winnerMapRequest = null;
+      }
+    }
+
+    function closeWinnerMap() {
+      winnerMapRequest?.abort();
+      winnerMapRequest = null;
+      winnerMap?.remove();
+      winnerMap = null;
+      winnerMapDialog.close();
+    }
+
+    winnerMapDialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeWinnerMap();
+    });
+
+    const recommendationModal = document.getElementById("recommendationModal");
+    const recommendationMessage = document.getElementById("recommendationMessage");
+    const recommendationKeyForm = document.getElementById("recommendationKeyForm");
+    const recommendationKeyInput = document.getElementById("recommendationKeyInput");
+    const recommendationRetry = document.getElementById("recommendationRetry");
+    let recommendationContext = null;
+    let recommendationController = null;
+    let recommendationApiKey = "";
+
+    function openRecommendationModal(type) {
+      if (!currentWinner || isDrawing || recommendationModal.open) return;
+
+      const region = `${currentWinner.sidoName} ${currentWinner.subName}`;
+      recommendationContext = { region, type };
+      document.getElementById("recommendationTitle").textContent = type === "restaurants" ? "추천 맛집" : "추천 여행지";
+      document.getElementById("recommendationRegion").textContent = region;
+      recommendationModal.showModal();
+      loadRecommendation();
+    }
+
+    function closeRecommendationModal() {
+      recommendationController?.abort();
+      recommendationController = null;
+      recommendationKeyForm.reset();
+      recommendationKeyForm.hidden = true;
+      recommendationRetry.hidden = true;
+      recommendationModal.close();
+    }
+
+    function showRecommendationKeyForm(message) {
+      recommendationMessage.textContent = message;
+      recommendationKeyForm.hidden = false;
+      recommendationKeyInput.focus();
+    }
+
+    async function loadRecommendation() {
+      if (!recommendationModal.open || recommendationController) return;
+
+      if (!recommendationApiKey) {
+        showRecommendationKeyForm("처음 한 번 Google AI Studio에서 발급한 Gemini API 키를 입력해 주세요.");
+        return;
+      }
+
+      if (recommendationKeyForm.contains(document.activeElement) || document.activeElement === recommendationRetry) {
+        recommendationModal.querySelector("[autofocus]").focus();
+      }
+      recommendationRetry.hidden = true;
+      recommendationKeyForm.hidden = true;
+      recommendationMessage.textContent = "Gemini가 추천을 찾고 있어요…";
+
+      const controller = new AbortController();
+      recommendationController = controller;
+      const timeout = setTimeout(() => controller.abort(new DOMException("응답 시간 초과", "TimeoutError")), 30000);
+      const { region, type } = recommendationContext;
+
+      try {
+        const text = await getTravelRecommendation(region, type, { apiKey: recommendationApiKey, signal: controller.signal });
+        if (recommendationController === controller) recommendationMessage.textContent = text;
+      } catch (error) {
+        if (recommendationController !== controller) return;
+
+        if (error.invalidKey) {
+          recommendationApiKey = "";
+          showRecommendationKeyForm("Gemini API 키 또는 사용 권한을 확인하고 다시 입력해 주세요.");
+        } else {
+          if (error.status === 429) {
+            recommendationMessage.textContent = "Gemini 사용 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.";
+          } else if (error.name === "TimeoutError") {
+            recommendationMessage.textContent = "Gemini 응답이 늦어지고 있습니다. 다시 시도해 주세요.";
+          } else {
+            recommendationMessage.textContent = "추천을 불러오지 못했습니다. 다시 시도해 주세요.";
+          }
+          recommendationRetry.hidden = false;
+        }
+      } finally {
+        clearTimeout(timeout);
+        if (recommendationController === controller) recommendationController = null;
+      }
+    }
+
+    recommendationKeyForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const apiKey = recommendationKeyInput.value.trim();
+      if (!apiKey) {
+        showRecommendationKeyForm("Gemini API 키를 입력해 주세요.");
+        return;
+      }
+
+      recommendationApiKey = apiKey;
+      recommendationKeyForm.reset();
+      loadRecommendation();
+    });
+
+    recommendationModal.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeRecommendationModal();
+    });
 
     function toggleWinnerVisited() {
       if (!currentWinner) return;
@@ -1409,19 +1724,25 @@
     // =========================================================================
     // 10. 데이터 백업 / 복원 / 초기화 모달
     // =========================================================================
+    const dataModal = document.getElementById("dataModal");
+    const resetConfirmModal = document.getElementById("resetConfirmModal");
+    const resetConfirmInput = document.getElementById("resetConfirmInput");
+    const resetConfirmCancel = document.getElementById("resetConfirmCancel");
+    const resetConfirmDelete = document.getElementById("resetConfirmDelete");
+    const resetConfirmStatus = document.getElementById("resetConfirmStatus");
+    let pendingDataImports = 0;
+
     function openDataModal() {
-      resetConfirmStep = false;
-      document.getElementById("resetBtnText").textContent = "전체 방문 기록 초기화";
-      const modal = document.getElementById("dataModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+      dataModal.classList.remove("hidden");
+      dataModal.classList.add("flex");
       lucide.createIcons();
     }
 
     function closeDataModal() {
-      const modal = document.getElementById("dataModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      dataModal.classList.add("hidden");
+      dataModal.classList.remove("flex");
+      closeResetConfirmModal();
+      document.getElementById("openDataModalBtn").focus();
     }
 
     function exportJsonData() {
@@ -1459,29 +1780,86 @@
           showToast("❌ 파일을 읽을 수 없습니다. 올바른 JSON 백업 파일인지 확인해주세요.");
         }
       };
+      reader.onloadend = () => {
+        pendingDataImports--;
+      };
       reader.readAsText(file);
+      pendingDataImports++;
       event.target.value = "";
     }
 
     function handleResetData() {
-      if (!resetConfirmStep) {
-        resetConfirmStep = true;
-        document.getElementById("resetBtnText").textContent = "정말 초기화할까요? (데이터는 복구 불가)";
+      resetConfirmInput.value = "";
+      resetConfirmDelete.disabled = true;
+      resetConfirmStatus.textContent = "";
+
+      dataModal.inert = true;
+      resetConfirmModal.classList.remove("hidden");
+      resetConfirmModal.classList.add("flex");
+      resetConfirmInput.focus();
+    }
+
+    function closeResetConfirmModal() {
+      resetConfirmModal.classList.add("hidden");
+      resetConfirmModal.classList.remove("flex");
+      dataModal.inert = false;
+
+      if (!dataModal.classList.contains("hidden")) {
+        document.getElementById("resetConfirmBtn").focus();
+      }
+    }
+
+    function confirmResetData() {
+      if (resetConfirmModal.classList.contains("hidden") || resetConfirmInput.value !== "삭제") return;
+
+      if (isDrawing || pendingDataImports > 0) {
+        resetConfirmStatus.textContent = "진행 중인 추첨이나 복원이 끝난 뒤 다시 시도해 주세요.";
         return;
       }
 
-      appState.visited = {};
-      appState.history = [];
+      const resetState = { ...appState, visited: {}, history: [] };
+      if (!saveState(resetState)) {
+        resetConfirmStatus.textContent = "브라우저에 변경 사항을 저장할 수 없습니다. 다시 시도해 주세요.";
+        return;
+      }
+
+      appState = resetState;
       selectedSidoId = null;
       currentWinner = null;
-      saveState();
       backToStage1();
+      disableStage2Button();
       document.getElementById("sidoDisplay").textContent = "❓ 두근두근 시·도 뽑기";
       document.getElementById("sidoSubDisplay").textContent = "아래 버튼을 눌러 16개 시·도 중 한 곳을 추첨하거나, 아래 카드에서 직접 골라보세요!";
       updateDashboard();
       closeDataModal();
       showToast("모든 방문 기록이 초기화되었습니다.");
     }
+
+    resetConfirmInput.addEventListener("input", () => {
+      resetConfirmDelete.disabled = resetConfirmInput.value !== "삭제";
+      resetConfirmStatus.textContent = "";
+    });
+    resetConfirmCancel.addEventListener("click", closeResetConfirmModal);
+    resetConfirmDelete.addEventListener("click", confirmResetData);
+
+    resetConfirmModal.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeResetConfirmModal();
+      }
+
+      if (event.key === "Tab") {
+        const lastButton = resetConfirmDelete.disabled ? resetConfirmCancel : resetConfirmDelete;
+        const edge = event.shiftKey ? resetConfirmInput : lastButton;
+
+        if (document.activeElement === edge) {
+          event.preventDefault();
+          (event.shiftKey ? lastButton : resetConfirmInput).focus();
+        }
+      }
+    });
 
     // =========================================================================
     // 11. 토스트 알림 유틸리티
