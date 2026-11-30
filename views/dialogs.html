@@ -1,0 +1,226 @@
+<!-- 모달 1: 방문 날짜 & 한 줄 메모 편집 -->
+<div id="memoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <span id="memoModalSido" class="text-xs font-bold text-rose-600">경기도</span>
+        <h3 id="memoModalTitle" class="text-xl font-extrabold text-slate-800">파주시</h3>
+      </div>
+      <button type="button" data-close-memo class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="space-y-4">
+      <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+        <span class="text-sm font-bold text-slate-700">방문 완료 여부</span>
+        <label class="inline-flex items-center cursor-pointer">
+          <input id="memoVisitedCheck" type="checkbox" class="sr-only peer" />
+          <div class="relative w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1.5">방문 날짜</label>
+        <input id="memoDateInput" type="date"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-400" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1.5">우리 가족 한 줄 여행 메모</label>
+        <input id="memoTextInput" type="text" maxlength="80"
+          placeholder="예: 헤이리 예술마을 산책 & 장단콩 두부정식 최고!"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-400" />
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" data-close-memo
+          class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          취소
+        </button>
+        <button type="button" id="saveMemoBtn"
+          class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition">
+          저장하기
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 모달 2: 데이터 백업 / 복원 / 초기화 -->
+<div id="dataModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+        <i data-lucide="database" class="w-5 h-5 text-indigo-600"></i>
+        여행 기록 백업 및 관리
+      </h3>
+      <button type="button" id="closeDataModalBtn" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <p class="text-xs text-slate-500 leading-relaxed mb-4">
+      모든 방문 기록과 메모는 현재 브라우저에 자동 저장됩니다. 휴대폰을 바꾸거나 가족과 기록을 공유하려면 JSON 파일로 백업하세요.
+    </p>
+
+    <div class="space-y-2.5">
+      <button type="button" id="exportDataBtn"
+        class="w-full py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>JSON 파일로 내보내기 (백업)</span>
+      </button>
+
+      <label class="w-full py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+        <span>JSON 백업 파일 불러오기 (복원)</span>
+        <input type="file" accept=".json" id="importDataInput" class="hidden" />
+      </label>
+
+      <div class="pt-3 mt-3 border-t border-slate-100">
+        <button id="resetConfirmBtn" type="button"
+          class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>전체 방문 기록 초기화</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 모달 3: 방문 기록 초기화 확인 -->
+<div id="resetConfirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="resetConfirmTitle" aria-describedby="resetConfirmDescription"
+    class="animate-pop w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-700">
+      <i data-lucide="trash-2" class="h-6 w-6" aria-hidden="true"></i>
+    </div>
+
+    <h3 id="resetConfirmTitle" class="text-lg font-extrabold text-slate-900">전체 방문 기록을 초기화할까요?</h3>
+    <p id="resetConfirmDescription" class="mt-2 text-sm leading-relaxed text-slate-600">
+      모든 방문 기록, 여행 메모와 추첨 기록이 삭제됩니다. 삭제 후 복구하려면 백업 파일이 필요합니다.
+    </p>
+
+    <label for="resetConfirmInput" class="mt-5 block text-sm text-slate-700">
+      계속하려면 <strong class="text-rose-700">삭제</strong>를 입력하세요.
+    </label>
+    <input id="resetConfirmInput" type="text" autocomplete="off" spellcheck="false"
+      class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200" />
+    <p id="resetConfirmStatus" role="alert" class="text-sm text-rose-700 [&:not(:empty)]:mt-2"></p>
+
+    <div class="mt-5 grid grid-cols-2 gap-2">
+      <button id="resetConfirmCancel" type="button"
+        class="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">
+        취소
+      </button>
+      <button id="resetConfirmDelete" type="button" disabled
+        class="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white enabled:hover:bg-rose-800 disabled:cursor-not-allowed disabled:bg-rose-100 disabled:text-rose-500">
+        삭제
+      </button>
+    </div>
+  </div>
+</div>
+
+<dialog id="partySettingsDialog" aria-labelledby="partySettingsTitle"
+  class="m-auto max-h-[85dvh] w-11/12 max-w-md overflow-y-auto rounded-3xl bg-white p-5 text-slate-800 shadow-2xl backdrop:bg-slate-950/60">
+  <div class="flex items-center justify-between gap-3">
+    <h3 id="partySettingsTitle" class="text-lg font-extrabold">여행 구성원 설정</h3>
+    <button id="closePartySettingsBtn" type="button" class="rounded-lg px-3 py-2 text-sm hover:bg-slate-100">닫기</button>
+  </div>
+  <form id="partySettingsForm" class="mt-4 space-y-4">
+    <label class="block text-sm font-semibold">
+      카테고리
+      <select name="category" autofocus class="party-select mt-1 block w-full rounded-xl border border-slate-300 bg-white py-2 pl-3">
+        <option value="family">가족</option>
+        <option value="group">모임</option>
+        <option value="couple">커플</option>
+        <option value="single">싱글</option>
+      </select>
+    </label>
+    <fieldset id="partyFamilyFields" class="rounded-xl border border-slate-200 p-3">
+      <legend class="px-1 text-sm font-semibold">가족 구성원</legend>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <label class="flex items-center gap-2"><input type="checkbox" name="father" /> 아빠</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="mother" /> 엄마</label>
+        <label>아들 인원
+          <input name="sons" type="number" min="0" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </label>
+        <label>딸 인원
+          <input name="daughters" type="number" min="0" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </label>
+      </div>
+    </fieldset>
+    <fieldset id="partyGroupFields" hidden>
+      <legend class="mb-1 text-sm font-semibold">모임 인원</legend>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <label>남자 인원
+          <input name="men" type="number" min="0" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </label>
+        <label>여자 인원
+          <input name="women" type="number" min="0" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </label>
+      </div>
+    </fieldset>
+    <label id="partyAgeField" hidden class="text-sm font-semibold">
+      연령대
+      <select name="age" class="party-select mt-1 block w-full rounded-xl border border-slate-300 bg-white py-2 pl-3">
+        <option value="">선택 안 함</option>
+      </select>
+    </label>
+    <p id="partySettingsSummary" aria-live="polite" class="text-sm text-slate-600"></p>
+    <p id="partySettingsStatus" role="status" class="text-sm text-rose-700"></p>
+    <button type="submit" class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">저장</button>
+  </form>
+</dialog>
+
+<!-- 당첨 지역 추천 모달 -->
+<dialog id="recommendationModal" aria-labelledby="recommendationTitle" aria-describedby="recommendationRegion"
+  class="m-auto w-11/12 max-w-lg max-h-[85dvh] overflow-y-auto rounded-3xl bg-white text-slate-800 shadow-2xl backdrop:bg-slate-950/60">
+  <div class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 sm:px-6">
+    <div>
+      <h3 id="recommendationTitle" class="text-lg font-extrabold"></h3>
+      <p id="recommendationRegion" class="mt-1 text-sm font-semibold text-indigo-700"></p>
+    </div>
+    <button type="button" id="closeRecommendationBtn" aria-label="추천 닫기" autofocus
+      class="shrink-0 rounded-full p-2 text-slate-500 hover:bg-slate-100">
+      <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+    </button>
+  </div>
+  <div class="px-5 py-5 sm:px-6">
+    <p id="recommendationMessage" role="status" class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]"></p>
+    <form id="recommendationKeyForm" class="mt-4 space-y-2" hidden>
+      <label for="recommendationKeyInput" class="block text-sm font-bold">Gemini API 키</label>
+      <input id="recommendationKeyInput" type="password" required autocomplete="off" spellcheck="false"
+        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" />
+      <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+        추천 받기
+      </button>
+    </form>
+    <button id="recommendationRetry" type="button" hidden
+      class="mt-4 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+      다시 시도
+    </button>
+  </div>
+</dialog>
+
+<!-- 당첨 지역 지도 모달 -->
+<dialog id="winnerMapDialog" aria-labelledby="winnerMapTitle"
+  class="m-auto max-h-[90dvh] w-11/12 max-w-2xl overflow-y-auto rounded-3xl bg-white text-slate-800 shadow-2xl backdrop:bg-slate-950/60">
+  <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+    <h3 id="winnerMapTitle" class="min-w-0 break-keep text-lg font-extrabold"></h3>
+    <button type="button" id="closeWinnerMapBtn" aria-label="지도 닫기" autofocus
+      class="shrink-0 rounded-full p-2 text-slate-500 hover:bg-slate-100">
+      <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+    </button>
+  </div>
+  <p id="winnerMapStatus" role="status" class="px-5 py-6 text-sm text-slate-600 sm:px-6"></p>
+  <div id="winnerMapCanvas" class="h-[min(55dvh,30rem)] bg-slate-100" role="region" aria-label="당첨 지역 지도" hidden></div>
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-100 px-5 py-3 text-xs sm:px-6">
+    <a href="https://business.juso.go.kr/jst/jstAddressCuration" target="_blank" rel="noopener noreferrer" class="text-slate-600 underline">
+      행정 경계 · 행정안전부 주소정보
+    </a>
+    <a id="winnerMapExternalLink" target="_blank" rel="noopener noreferrer" class="font-bold text-indigo-700 underline">
+      Google 지도에서 검색
+    </a>
+  </div>
+</dialog>

@@ -1,0 +1,197 @@
+<section id="viewDraw" class="space-y-6">
+
+  <!-- 단계 표시 스텝퍼 -->
+  <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/80">
+    <div class="flex items-center justify-between max-w-xl mx-auto mb-6">
+      <!-- Step 1 -->
+      <div class="flex items-center gap-2.5">
+        <div id="step1Badge" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-rose-600 text-white shadow-md shadow-rose-200 transition">
+          1
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 font-semibold">STEP 01</div>
+          <div id="step1Title" class="text-sm font-bold text-slate-800">시·도 쪽지함</div>
+        </div>
+      </div>
+
+      <div class="flex-1 h-0.5 bg-slate-200 mx-3 relative">
+        <div id="stepConnector" class="h-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="flex items-center gap-2.5">
+        <div id="step2Badge" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm bg-slate-200 text-slate-500 transition">
+          2
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 font-semibold">STEP 02</div>
+          <div id="step2Title" class="text-sm font-bold text-slate-400">세부 지역 쪽지함</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 1단계 UI: 시·도 추첨 & 직접 선택 ===== -->
+    <div id="stage1Panel" class="space-y-6">
+      <div class="text-center space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold">
+          <i data-lucide="box" class="w-3.5 h-3.5"></i>
+          1단계 메인 쪽지함 (미방문 지역이 남은 시·도만 추첨)
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl text-slate-800">
+          이번 여행은 어느 시·도로 떠나볼까요?
+        </h2>
+      </div>
+
+      <!-- 1단계 룰렛/쪽지 디스플레이 박스 -->
+      <div class="max-w-lg mx-auto">
+        <div id="sidoTicketBox"
+          class="paper-ticket relative rounded-3xl border-2 border-dashed border-rose-300 p-8 sm:p-10 text-center shadow-inner transition-all">
+          <div class="text-xs font-bold tracking-widest text-rose-400 uppercase mb-2">1ST DRAW · REGION BOX</div>
+          <div id="sidoDisplay" class="font-display text-3xl sm:text-5xl text-slate-800 min-h-[3.2rem] flex items-center justify-center">
+            ❓ 두근두근 시·도 뽑기
+          </div>
+          <p id="sidoSubDisplay" class="text-xs sm:text-sm text-slate-500 mt-3">
+            아래 버튼을 눌러 16개 시·도 중 한 곳을 추첨하거나, 아래 카드에서 직접 골라보세요!
+          </p>
+        </div>
+
+        <!-- 1단계 액션 버튼 -->
+        <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="drawSidoBtn" type="button"
+            class="w-full sm:w-auto flex-1 max-w-xs py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-bold text-base sm:text-lg shadow-lg shadow-rose-200 active:scale-95 transition flex items-center justify-center gap-2">
+            <i data-lucide="shuffle" class="w-5 h-5"></i>
+            <span>시·도 랜덤 뽑기!</span>
+          </button>
+
+          <button id="goStage2Btn" type="button" disabled
+            class="w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-200 text-slate-400 font-bold text-base transition flex items-center justify-center gap-2 cursor-not-allowed">
+            <span>세부 지역 뽑으러 가기</span>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 16개 시·도 현황 미니 보드 (직접 선택 가능) -->
+      <div class="pt-4 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="grid" class="w-4 h-4 text-rose-500"></i>
+            16개 시·도 쪽지함 현황 (클릭하면 해당 시·도를 바로 선택합니다)
+          </h3>
+          <span class="text-[11px] text-slate-400">완주한 시·도는 자동 제외</span>
+        </div>
+        <div id="sidoMiniGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 2단계 UI: 세부 지역(시·군·구) 추첨 ===== -->
+    <div id="stage2Panel" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button type="button" id="backToStage1Btn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>시·도 다시 고르기</span>
+        </button>
+
+        <span id="stage2BadgeInfo" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">
+          남은 쪽지: 0개
+        </span>
+      </div>
+
+      <div class="text-center space-y-2">
+        <div id="selectedSidoPill" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-sm font-bold">
+          📍 선택된 지역: 경기도
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl text-slate-800">
+          최종 여행지 쪽지를 뽑아주세요!
+        </h2>
+      </div>
+
+      <!-- 2단계 슬롯 머신/쪽지 디스플레이 -->
+      <div class="max-w-lg mx-auto">
+        <div id="subTicketBox"
+          class="paper-ticket relative rounded-3xl border-2 border-dashed border-indigo-300 p-8 sm:p-10 text-center shadow-inner transition-all">
+          <div id="subTicketHeader" class="text-xs font-bold tracking-widest text-indigo-400 uppercase mb-2">
+            2ND DRAW · DESTINATION TICKET
+          </div>
+          <div class="flex min-h-[3.5rem] items-center justify-center gap-2.5">
+            <span id="subDisplay" class="min-w-0 break-keep font-display text-3xl text-slate-800 sm:text-5xl">🎫 쪽지를 뽑아주세요</span>
+            <button id="winnerMapBtn" type="button" aria-label="당첨 지역 지도 보기" aria-haspopup="dialog"
+              title="지도 보기" class="hidden shrink-0 rounded-xl bg-indigo-50 p-3 text-indigo-700 transition hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+              <i data-lucide="map" class="h-5 w-5" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p id="subSubDisplay" class="text-xs sm:text-sm text-slate-500 mt-3">
+            아직 방문하지 않은 세부 지역 중에서 랜덤으로 한 곳을 뽑습니다.
+          </p>
+
+          <!-- 당첨 후 추천 및 방문 기록 -->
+          <div id="winnerActionArea" class="hidden mt-4 animate-pop">
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" id="recommendAttractionsBtn" aria-haspopup="dialog"
+                class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-100 transition">
+                <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i>
+                추천 여행지
+              </button>
+              <button type="button" id="recommendRestaurantsBtn" aria-haspopup="dialog"
+                class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-100 transition">
+                <i data-lucide="utensils" class="w-4 h-4" aria-hidden="true"></i>
+                추천 맛집
+              </button>
+            </div>
+            <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5 border-t border-dashed border-slate-200 pt-5">
+              <button id="markWinnerVisitedBtn" type="button"
+                class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>이 여행지 방문 완료 체크하기!</span>
+              </button>
+              <button type="button" id="openWinnerMemoBtn"
+                class="w-full sm:w-auto px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+                <span>날짜·메모 남기기</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2단계 추첨 버튼 -->
+        <div class="mt-5 flex justify-center">
+          <button id="drawSubBtn" type="button"
+            class="w-full max-w-xs py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-700 hover:to-sky-600 text-white font-bold text-base sm:text-lg shadow-lg shadow-indigo-200 active:scale-95 transition flex items-center justify-center gap-2">
+            <i data-lucide="ticket" class="w-5 h-5"></i>
+            <span>세부 지역 제비뽑기!</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 세부 지역 직접 선택 -->
+      <div class="pt-4 border-t border-slate-100">
+        <h3 class="text-xs sm:text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+          <i data-lucide="list-checks" class="w-4 h-4 text-indigo-500"></i>
+          세부 지역 직접 선택 (회색 취소선은 방문 완료)
+        </h3>
+        <div id="stage2SubList" class="flex flex-wrap gap-2">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최근 추첨 기록 카드 -->
+  <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/80">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+        <i data-lucide="history" class="w-4 h-4 text-amber-500"></i>
+        최근 제비뽑기 히스토리
+      </h3>
+      <button type="button" id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-rose-500 transition">
+        기록 비우기
+      </button>
+    </div>
+    <div id="recentHistoryList" class="space-y-2">
+      <!-- JS로 렌더링 -->
+    </div>
+  </div>
+</section>
